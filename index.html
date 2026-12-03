@@ -23,7 +23,7 @@ button{width:100%;padding:16px 8px;margin-top:13px;border:1px solid #656b70;bord
 <form id="formulario" novalidate>
 <label for="quantidade">QUANTIDADE DE PEÇAS</label><input id="quantidade" inputmode="numeric" placeholder="Ex: 1000" autocomplete="off">
 <label for="peso">PESO UNITÁRIO DA PEÇA (g)</label><input id="peso" inputmode="decimal" placeholder="Ex: 42,5" autocomplete="off">
-<div class="info">EMBALAGEM PADRÃO: 25 KG</div><p id="erro" role="alert"></p>
+<label for="embalagem">PESO DA EMBALAGEM (kg)</label><input id="embalagem" inputmode="decimal" value="25" autocomplete="off"><div class="info">PADRÃO: 25 KG • ALTERE CONFORME O MATERIAL</div><p id="erro" role="alert"></p>
 <button class="primary" type="submit">CALCULAR MATERIAL</button><button id="limpar" type="button">LIMPAR</button>
 </form>
 <section id="resultado" hidden>
@@ -35,37 +35,44 @@ button{width:100%;padding:16px 8px;margin-top:13px;border:1px solid #656b70;bord
 <button id="compartilhar" class="share" type="button">COMPARTILHAR RESULTADO</button><button id="copiar" type="button">COPIAR RESULTADO</button>
 <p id="status" role="status"></p><textarea id="manual" readonly hidden aria-label="Resultado para copiar"></textarea><div class="info">Consumo teórico, sem perdas de processo.</div>
 </section>
-<footer><strong>NOVERGICUS</strong><br>SOLUÇÕES INDUSTRIAIS E TECNOLOGIA<br>VERSÃO 1.2</footer>
+<footer><strong>NOVERGICUS</strong><br>SOLUÇÕES INDUSTRIAIS E TECNOLOGIA<br>VERSÃO 1.3</footer>
 </main>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('pt-BR',{maximumFractionDigits:6});
 let mensagem = '';
-function consumo(q,p){
+function consumo(q,p,b){
  const total=q*p/1000;
- const completos=Math.floor(total/25);
- const sacos=Math.ceil(total/25);
- return {total,completos,sacos,fracao:total-completos*25,sobra:sacos*25-total};
+ const ratio=total/b;
+ const nearest=Math.round(ratio);
+ const exact=nearest>0 && Math.abs(ratio-nearest)<=Number.EPSILON*4*Math.max(1,ratio);
+ const completos=exact?nearest:Math.floor(ratio);
+ const sacos=exact?nearest:Math.ceil(ratio);
+ return {total,completos,sacos,fracao:exact?0:Math.max(0,total-completos*b),sobra:exact?0:Math.max(0,sacos*b-total)};
 }
 function reset(){mensagem='';el('resultado').hidden=true;el('erro').textContent='';el('status').textContent='';el('manual').hidden=true;el('manual').value='';}
 function calcular(evento){
  evento.preventDefault();reset();
  const qs=el('quantidade').value.trim(), ps=el('peso').value.trim().replace(',','.');
- const q=Number(qs),p=Number(ps);
+ const bs=el('embalagem').value.trim().replace(',','.');
+ const q=Number(qs),p=Number(ps),b=Number(bs);
  if(!/^\d+$/.test(qs)||!/^\d+(\.\d+)?$/.test(ps)||!Number.isSafeInteger(q)||q<=0||p<=0||!Number.isFinite(q*p)){el('erro').textContent='Informe uma quantidade inteira e um peso válido.';return;}
- const r=consumo(q,p);
+ if(!/^\d+(\.\d+)?$/.test(bs)||!Number.isFinite(b)||b<=0||!Number.isSafeInteger(Math.ceil(q*p/1000/b))||q*p/1000<=0||!Number.isFinite(Math.ceil(q*p/1000/b)*b)){el('erro').textContent='Informe um peso de embalagem válido e positivo.';return;}
+ try{localStorage.setItem('novergicus-mp-embalagem',bs);}catch(e){}
+ const r=consumo(q,p,b);
  for(const k of Object.keys(r)){el(k).textContent=fmt(r[k])+(['total','fracao','sobra'].includes(k)?' kg':'');}
- mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} g`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://novergicus.github.io/novergicus-calculadora-mp/'].join('\n');
+ mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} g`,`Peso da embalagem: ${fmt(b)} kg`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://novergicus.github.io/novergicus-calculadora-mp/'].join('\n');
  el('resultado').hidden=false;document.activeElement.blur();el('resultado').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function copiar(){if(!mensagem)return;try{await navigator.clipboard.writeText(mensagem);el('status').textContent='Resultado copiado!';el('manual').hidden=true;}catch(e){el('manual').value=mensagem;el('manual').hidden=false;el('manual').focus();el('manual').select();el('status').textContent='Copie o texto selecionado manualmente.';}}
 async function compartilhar(){if(!mensagem)return;if(typeof navigator.share==='function'){try{await navigator.share({title:'Novergicus MP',text:mensagem});return;}catch(e){if(e.name==='AbortError')return;}}await copiar();}
 el('formulario').addEventListener('submit',calcular);
-el('limpar').addEventListener('click',()=>{el('formulario').reset();reset();el('quantidade').focus();});
+el('limpar').addEventListener('click',()=>{el('quantidade').value='';el('peso').value='';reset();el('quantidade').focus();});
 el('copiar').addEventListener('click',copiar);
 el('compartilhar').addEventListener('click',compartilhar);
-for(const id of ['quantidade','peso'])el(id).addEventListener('input',reset);
+try{const saved=localStorage.getItem('novergicus-mp-embalagem');if(saved && /^\d+(\.\d+)?$/.test(saved) && Number.isFinite(Number(saved)) && Number(saved)>0)el('embalagem').value=saved.replace('.',',');}catch(e){}
+for(const id of ['quantidade','peso','embalagem'])el(id).addEventListener('input',reset);
 </script>
 </body>
 </html>
