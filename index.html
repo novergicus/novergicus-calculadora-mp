@@ -15,6 +15,7 @@ header i{position:absolute;width:11px;height:11px;border-radius:50%;background:l
 h1{font-size:clamp(19px,5.5vw,29px);letter-spacing:2px;margin:0 0 8px;text-shadow:0 2px #000} .sub{font-size:12px;color:#b7c0c6;letter-spacing:1px}.model{font-size:11px;color:var(--green);margin-top:12px;letter-spacing:2px}.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);margin-right:6px}
 section,form{padding:18px;border:1px solid #43494d;border-radius:16px;background:#202428;box-shadow:inset 1px 2px 4px #101214,0 1px #555;margin-bottom:18px}label{display:block;font-size:12px;font-weight:bold;letter-spacing:1px;margin-bottom:9px;color:#c3cbd0}input,textarea{width:100%;padding:15px;background:#101416;border:2px solid #111;border-radius:10px;color:white;font:24px monospace;box-shadow:inset 2px 3px 6px #000,0 1px #555;margin-bottom:20px}input::placeholder{font-size:18px;color:#879198}input:focus,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 button{width:100%;padding:16px 8px;margin-top:13px;border:1px solid #656b70;border-radius:11px;background:linear-gradient(#50565b,#2c3034);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:inset 0 1px 2px #ffffff35,0 5px #0c0e10,0 7px 8px #0006}button:active{transform:translateY(4px);box-shadow:0 1px #000}button.primary{background:linear-gradient(#75f5a5,#35b96b);color:#102719;border-color:#83e5a6}button.share{background:linear-gradient(#288b4d,#145c31)}.info,footer{font-size:12px;color:#b0b9bf;text-align:center;line-height:1.7}.display{padding:20px 6px;background:radial-gradient(ellipse,#12311e,#060d09);border:4px solid #101513;border-radius:12px;text-align:center;box-shadow:inset 0 3px 12px #000,0 1px #505a53}.display small{color:#a0c5ab;letter-spacing:1px}.value{font:bold clamp(25px,7vw,38px) monospace;color:var(--green);text-shadow:0 0 12px #38ff7855;margin:14px 0;overflow-wrap:anywhere}.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 0;border-bottom:1px solid #42484c;font-size:14px}.line strong{color:var(--green);text-align:right;overflow-wrap:anywhere}#erro{color:#ffb0b0;font-size:13px}#status{color:var(--green);font-size:13px;text-align:center}textarea{font:14px Arial;min-height:180px;margin-top:12px}footer strong{letter-spacing:3px;color:#d0d5d8}
+.peso-row{display:flex;gap:10px;align-items:stretch;margin-bottom:20px}.peso-row input{flex:1;min-width:0;margin:0}.peso-row select{width:84px;flex-shrink:0;border:1px solid #656b70;border-radius:10px;background:#303539;color:var(--green);font:bold 20px Arial;padding:8px;cursor:pointer}.peso-row select:focus-visible{outline:2px solid var(--green)}
 </style>
 </head>
 <body>
@@ -22,7 +23,7 @@ button{width:100%;padding:16px 8px;margin-top:13px;border:1px solid #656b70;bord
 <header><i></i><i></i><i></i><i></i><h1>NOVERGICUS</h1><div class="sub">CALCULADORA DE MATÉRIA-PRIMA</div><div class="model"><span class="led"></span>MP SERIES 01</div></header>
 <form id="formulario" novalidate>
 <label for="quantidade">QUANTIDADE DE PEÇAS</label><input id="quantidade" inputmode="numeric" placeholder="Ex: 1000" autocomplete="off">
-<label for="peso">PESO UNITÁRIO DA PEÇA (g)</label><input id="peso" inputmode="decimal" placeholder="Ex: 42,5" autocomplete="off">
+<label for="peso">PESO UNITÁRIO DA PEÇA</label><div class="peso-row"><input id="peso" inputmode="decimal" placeholder="Ex: 42,5" autocomplete="off"><select id="unidade" aria-label="Unidade do peso da peça"><option value="g">g</option><option value="kg">kg</option></select></div>
 <label for="embalagem">PESO DA EMBALAGEM (kg)</label><input id="embalagem" inputmode="decimal" value="25" autocomplete="off"><div class="info">PADRÃO: 25 KG • ALTERE CONFORME O MATERIAL</div><p id="erro" role="alert"></p>
 <button class="primary" type="submit">CALCULAR MATERIAL</button><button id="limpar" type="button">LIMPAR</button>
 </form>
@@ -35,15 +36,15 @@ button{width:100%;padding:16px 8px;margin-top:13px;border:1px solid #656b70;bord
 <button id="compartilhar" class="share" type="button">COMPARTILHAR RESULTADO</button><button id="copiar" type="button">COPIAR RESULTADO</button>
 <p id="status" role="status"></p><textarea id="manual" readonly hidden aria-label="Resultado para copiar"></textarea><div class="info">Consumo teórico, sem perdas de processo.</div>
 </section>
-<footer><strong>NOVERGICUS</strong><br>SOLUÇÕES INDUSTRIAIS E TECNOLOGIA<br>VERSÃO 1.3</footer>
+<footer><strong>NOVERGICUS</strong><br>SOLUÇÕES INDUSTRIAIS E TECNOLOGIA<br>VERSÃO 1.4</footer>
 </main>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('pt-BR',{maximumFractionDigits:6});
 let mensagem = '';
-function consumo(q,p,b){
- const total=q*p/1000;
+function consumo(q,p,b,u="g"){
+ const total=q*p/(u==="kg"?1:1000);
  const ratio=total/b;
  const nearest=Math.round(ratio);
  const exact=nearest>0 && Math.abs(ratio-nearest)<=Number.EPSILON*4*Math.max(1,ratio);
@@ -56,13 +57,14 @@ function calcular(evento){
  evento.preventDefault();reset();
  const qs=el('quantidade').value.trim(), ps=el('peso').value.trim().replace(',','.');
  const bs=el('embalagem').value.trim().replace(',','.');
- const q=Number(qs),p=Number(ps),b=Number(bs);
+ const q=Number(qs),p=Number(ps),b=Number(bs),u=el("unidade").value;
+ const total=q*p/(u==="kg"?1:1000);
  if(!/^\d+$/.test(qs)||!/^\d+(\.\d+)?$/.test(ps)||!Number.isSafeInteger(q)||q<=0||p<=0||!Number.isFinite(q*p)){el('erro').textContent='Informe uma quantidade inteira e um peso válido.';return;}
- if(!/^\d+(\.\d+)?$/.test(bs)||!Number.isFinite(b)||b<=0||!Number.isSafeInteger(Math.ceil(q*p/1000/b))||q*p/1000<=0||!Number.isFinite(Math.ceil(q*p/1000/b)*b)){el('erro').textContent='Informe um peso de embalagem válido e positivo.';return;}
+ if(!/^\d+(\.\d+)?$/.test(bs)||!Number.isFinite(b)||b<=0||!Number.isSafeInteger(Math.ceil(total/b))||total<=0||!Number.isFinite(Math.ceil(total/b)*b)){el('erro').textContent='Informe um peso de embalagem válido e positivo.';return;}
  try{localStorage.setItem('novergicus-mp-embalagem',bs);}catch(e){}
- const r=consumo(q,p,b);
+ const r=consumo(q,p,b,u);
  for(const k of Object.keys(r)){el(k).textContent=fmt(r[k])+(['total','fracao','sobra'].includes(k)?' kg':'');}
- mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} g`,`Peso da embalagem: ${fmt(b)} kg`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://novergicus.github.io/novergicus-calculadora-mp/'].join('\n');
+ mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} ${u}`,`Peso da embalagem: ${fmt(b)} kg`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://novergicus.github.io/novergicus-calculadora-mp/'].join('\n');
  el('resultado').hidden=false;document.activeElement.blur();el('resultado').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function copiar(){if(!mensagem)return;try{await navigator.clipboard.writeText(mensagem);el('status').textContent='Resultado copiado!';el('manual').hidden=true;}catch(e){el('manual').value=mensagem;el('manual').hidden=false;el('manual').focus();el('manual').select();el('status').textContent='Copie o texto selecionado manualmente.';}}
@@ -72,6 +74,10 @@ el('limpar').addEventListener('click',()=>{el('quantidade').value='';el('peso').
 el('copiar').addEventListener('click',copiar);
 el('compartilhar').addEventListener('click',compartilhar);
 try{const saved=localStorage.getItem('novergicus-mp-embalagem');if(saved && /^\d+(\.\d+)?$/.test(saved) && Number.isFinite(Number(saved)) && Number(saved)>0)el('embalagem').value=saved.replace('.',',');}catch(e){}
+function atualizarUnidade(){el('peso').placeholder=el('unidade').value==='kg'?'Ex: 1,5':'Ex: 42,5';}
+try{const u=localStorage.getItem('novergicus-mp-unidade');if(u==='g'||u==='kg')el('unidade').value=u;}catch(e){}
+atualizarUnidade();
+el('unidade').addEventListener('change',()=>{reset();atualizarUnidade();try{localStorage.setItem('novergicus-mp-unidade',el('unidade').value);}catch(e){}});
 for(const id of ['quantidade','peso','embalagem'])el(id).addEventListener('input',reset);
 </script>
 </body>
