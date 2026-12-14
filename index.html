@@ -2,6 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<script>
+if (window.location.hostname === "novergicus.github.io") {
+    window.location.replace("https://calculadora.novergicus.com.br/");
+}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202427">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23202427'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-size='40' font-family='Arial' font-weight='bold' fill='%2359ed8b'%3EN%3C/text%3E%3C/svg%3E">
@@ -64,7 +69,7 @@ function calcular(evento){
  try{localStorage.setItem('novergicus-mp-embalagem',bs);}catch(e){}
  const r=consumo(q,p,b,u);
  for(const k of Object.keys(r)){el(k).textContent=fmt(r[k])+(['total','fracao','sobra'].includes(k)?' kg':'');}
- mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} ${u}`,`Peso da embalagem: ${fmt(b)} kg`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://novergicus.github.io/novergicus-calculadora-mp/'].join('\n');
+ mensagem=['NOVERGICUS - Calculadora MP','',`Quantidade: ${fmt(q)} peças`,`Peso unitário: ${fmt(p)} ${u}`,`Peso da embalagem: ${fmt(b)} kg`,`Material necessário: ${fmt(r.total)} kg`,`Sacos necessários: ${fmt(r.sacos)}`,`Sacos completos: ${fmt(r.completos)}`,`Material fracionado: ${fmt(r.fracao)} kg`,`Sobra: ${fmt(r.sobra)} kg`,'','Consumo teórico, sem perdas.','https://calculadora.novergicus.com.br/'].join('\n');
  el('resultado').hidden=false;document.activeElement.blur();el('resultado').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function copiar(){if(!mensagem)return;try{await navigator.clipboard.writeText(mensagem);el('status').textContent='Resultado copiado!';el('manual').hidden=true;}catch(e){el('manual').value=mensagem;el('manual').hidden=false;el('manual').focus();el('manual').select();el('status').textContent='Copie o texto selecionado manualmente.';}}
